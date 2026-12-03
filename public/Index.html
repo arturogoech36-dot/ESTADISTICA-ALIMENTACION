@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario Unidad Alimentación - Hospital Alto Hospicio (HAH)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    /* Efecto 3D Neón al interactuar */
+    .card-3d {
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card-3d:hover, .card-3d:focus-within {
+      transform: translateY(-3px) scale(1.006);
+      box-shadow: 0 20px 45px -8px rgba(0, 0, 0, 0.65), 0 0 28px rgba(0, 212, 255, 0.32);
+      border-color: #00d4ff;
+    }
+    .header-glow {
+      text-shadow: 0 0 16px rgba(0, 212, 255, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- TOP BAR INSTITUCIONAL -->
+  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+          <i data-lucide="utensils" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-sm sm:text-base text-white tracking-wide uppercase">
+              Hospital Alto Hospicio
+            </h1>
+            <span class="bg-cyan-500/10 text-cyan-400 text-[10px] font-bold px-2 py-0.5 rounded border border-cyan-500/30">
+              HAH Bodega Tránsito
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Unidad Alimentación &bull; Responsable: <strong class="text-slate-200">Arturo Gómez Echegoyen</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- ESTADO DE CONEXIÓN Y ACCIONES RÁPIDAS -->
+      <div class="flex items-center gap-3">
+        <div id="statusBadge" class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="statusText">Conectado a Google Sheets</span>
+        </div>
+
+        <button onclick="refreshData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Recargar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI STATS CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase mb-2">
+          <span>Recepciones Físicas</span>
+          <i data-lucide="file-check" class="w-4 h-4 text-cyan-400"></i>
+        </div>
+        <div id="kpiTotalDocs" class="text-2xl font-black text-white">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Facturas y Guías registradas</p>
+      </div>
+
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase mb-2">
+          <span>Inversión Total</span>
+          <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <div id="kpiTotalAmount" class="text-2xl font-black text-emerald-400">$0 CLP</div>
+        <p class="text-[11px] text-slate-500 mt-1">19% IVA incluido en el total</p>
+      </div>
+
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase mb-2">
+          <span>Órdenes de Compra</span>
+          <i data-lucide="shopping-cart" class="w-4 h-4 text-blue-400"></i>
+        </div>
+        <div id="kpiTotalOC" class="text-2xl font-black text-blue-400">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Saldos pendientes calculados</p>
+      </div>
+
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase mb-2">
+          <span>Alimentos Distintos</span>
+          <i data-lucide="package" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div id="kpiTotalProds" class="text-2xl font-black text-amber-400">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Control de catálogo maestro</p>
+      </div>
+    </div>
+
+    <!-- PESTAÑAS DE VISTA -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-3">
+      <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+        <button id="btnTab1" onclick="switchTab('hoja1')" class="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-extrabold flex items-center gap-2 transition">
+          <i data-lucide="table" class="w-4 h-4"></i>
+          <span>Hoja 1: Facturas y Guías</span>
+        </button>
+        <button id="btnTab2" onclick="switchTab('hoja2')" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>Hoja 2: Órdenes de Compra</span>
+        </button>
+        <button id="btnTab3" onclick="switchTab('ranking')" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+          <span>Ranking Consumo</span>
+        </button>
+        <button id="btnTabNew" onclick="switchTab('formulario')" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+          <span>Nueva Recepción</span>
+        </button>
+      </div>
+
+      <!-- BUSCADOR -->
+      <div class="relative w-full sm:w-64">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-500"></i>
+        <input id="searchInput" oninput="filterTable()" type="text" placeholder="Buscar producto, folio, OC..." class="w-full bg-slate-900 border border-slate-800 text-xs rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+      </div>
+    </div>
+
+    <!-- VISTA 1: HOJA 1 - FACTURAS Y GUÍAS -->
+    <div id="viewHoja1" class="space-y-4">
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white uppercase flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+              Recepciones Físicas en Bodega Tránsito
+            </h2>
+            <p class="text-[11px] text-slate-400">Estadística directa desde la planilla oficial de Google Sheets</p>
+          </div>
+          <span id="rowCountBadge" class="bg-slate-800 text-cyan-400 text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-700">0 registros</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800 font-extrabold">
+                <th class="py-3 px-3">Fecha</th>
+                <th class="py-3 px-3">Tipo</th>
+                <th class="py-3 px-3">N° Folio</th>
+                <th class="py-3 px-3">Orden Compra</th>
+                <th class="py-3 px-3">Proveedor</th>
+                <th class="py-3 px-3">Producto / Alimento</th>
+                <th class="py-3 px-3 text-center">Unidad</th>
+                <th class="py-3 px-3 text-right">Cant.</th>
+                <th class="py-3 px-3">Quién Recibe</th>
+                <th class="py-3 px-3">Vencimiento</th>
+                <th class="py-3 px-3 text-right">Unitario</th>
+                <th class="py-3 px-3 text-center">% IVA</th>
+                <th class="py-3 px-3 text-right">Total ($ CLP)</th>
+                <th class="py-3 px-3">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody id="hoja1Tbody" class="divide-y divide-slate-800/60 font-medium">
+              <tr>
+                <td colspan="14" class="py-12 text-center text-slate-500">
+                  <div class="flex flex-col items-center justify-center gap-2">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-cyan-400"></i>
+                    <span>Cargando datos desde Google Sheets...</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA 2: HOJA 2 - ÓRDENES DE COMPRA -->
+    <div id="viewHoja2" class="hidden space-y-4">
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-4 border-b border-slate-800">
+          <h2 class="text-sm font-bold text-white uppercase flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+            Control de Órdenes de Compra y Cumplimiento
+          </h2>
+          <p class="text-[11px] text-slate-400">Cálculo en vivo de saldo pendiente rebajado según facturas/guías recibidas</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800 font-extrabold">
+                <th class="py-3 px-3">N° Orden Compra</th>
+                <th class="py-3 px-3">Proveedor</th>
+                <th class="py-3 px-3">Producto</th>
+                <th class="py-3 px-3 text-center">Unidad</th>
+                <th class="py-3 px-3 text-right">Solicitado</th>
+                <th class="py-3 px-3 text-right text-emerald-400">Recepcionado</th>
+                <th class="py-3 px-3 text-right text-amber-400">Saldo Pendiente</th>
+                <th class="py-3 px-3 text-center">Estado</th>
+                <th class="py-3 px-3">Documentos Vinculados</th>
+              </tr>
+            </thead>
+            <tbody id="hoja2Tbody" class="divide-y divide-slate-800/60 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA 3: RANKING CONSUMO -->
+    <div id="viewRanking" class="hidden space-y-4">
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-4 border-b border-slate-800">
+          <h2 class="text-sm font-bold text-white uppercase flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            Ranking de Alimentos más Consumidos
+          </h2>
+          <p class="text-[11px] text-slate-400">Consolidado acumulado de cantidades recibidas e inversión</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800 font-extrabold">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Alimento</th>
+                <th class="py-3 px-4 text-right">Cantidad Total Consumida</th>
+                <th class="py-3 px-4 text-right">Monto Acumulado ($ CLP)</th>
+                <th class="py-3 px-4 text-center">N° Recepciones</th>
+              </tr>
+            </thead>
+            <tbody id="rankingTbody" class="divide-y divide-slate-800/60 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA 4: FORMULARIO NUEVA RECEPCIÓN -->
+    <div id="viewForm" class="hidden">
+      <div class="card-3d bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto shadow-2xl space-y-4">
+        <div class="border-b border-slate-800 pb-3">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
+            Ingresar Recepción Manual a Google Sheets
+          </h2>
+          <p class="text-xs text-slate-400">Se guardará de inmediato en Hoja 1 y actualizará Hoja 2 sin duplicidades</p>
+        </div>
+
+        <form id="newDocForm" onsubmit="handleFormSubmit(event)" class="space-y-3.5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Tipo de Documento</label>
+              <select id="formTipo" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+                <option value="FACTURA">Factura Electrónica</option>
+                <option value="GUIA">Guía de Despacho</option>
+                <option value="ORDEN_COMPRA">Orden de Compra</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">N° Folio Documento</label>
+              <input id="formFolio" type="text" required placeholder="Ej: 23991" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">N° Orden de Compra (Vinculada)</label>
+              <input id="formOC" type="text" placeholder="Ej: 1350296-1077-CM26" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Proveedor</label>
+              <input id="formProv" type="text" required placeholder="Ej: SOCIEDAD DISTRIBUIDORA EL RAYO" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-slate-400 font-bold mb-1">Producto o Alimento</label>
+              <input id="formProd" type="text" required placeholder="Ej: PAPAS X KILO" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Unidad de Medida</label>
+              <input id="formUM" type="text" required placeholder="Ej: KL, UN, kg" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Cantidad</label>
+              <input id="formCant" type="number" step="any" required placeholder="200" oninput="calcTotal()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Valor Unitario ($ CLP)</label>
+              <input id="formUnit" type="number" step="any" required placeholder="1419" oninput="calcTotal()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Valor Total ($ CLP)</label>
+              <input id="formTotal" type="number" readonly class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-emerald-400 font-bold">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Fecha Recepción</label>
+              <input id="formFecha" type="date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-400 font-bold mb-1">Fecha Vencimiento (opcional)</label>
+              <input id="formVenc" type="date" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-400 font-bold mb-1">Quién Recibe (Responsable)</label>
+            <input id="formRecibe" type="text" value="Arturo Gómez Echegoyen (Bodega Tránsito)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white">
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button type="button" onclick="switchTab('hoja1')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition">
+              Cancelar
+            </button>
+            <button type="submit" id="btnSubmitForm" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Guardar en Google Sheets</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-4 text-center text-xs text-slate-500">
+    Hospital Alto Hospicio &bull; Unidad de Alimentación &bull; Sistema Oficial Google Apps Script
+  </footer>
+
+  <script>
+    // Variables globales
+    let inventoryData = [];
+
+    // Inicializar fecha de hoy en formulario
+    document.getElementById('formFecha').value = new Date().toISOString().split('T')[0];
+
+    // Cargar datos al iniciar
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      refreshData();
+    });
+
+    function calcTotal() {
+      const c = parseFloat(document.getElementById('formCant').value) || 0;
+      const u = parseFloat(document.getElementById('formUnit').value) || 0;
+      document.getElementById('formTotal').value = Math.round(c * u);
+    }
+
+    function switchTab(tabId) {
+      document.getElementById('viewHoja1').classList.add('hidden');
+      document.getElementById('viewHoja2').classList.add('hidden');
+      document.getElementById('viewRanking').classList.add('hidden');
+      document.getElementById('viewForm').classList.add('hidden');
+
+      const tabs = ['btnTab1', 'btnTab2', 'btnTab3', 'btnTabNew'];
+      tabs.forEach(id => {
+        const el = document.getElementById(id);
+        el.className = 'px-4 py-2 rounded-lg text-slate-400 hover:text-white flex items-center gap-2 transition';
+      });
+
+      if (tabId === 'hoja1') {
+        document.getElementById('viewHoja1').classList.remove('hidden');
+        document.getElementById('btnTab1').className = 'px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-extrabold flex items-center gap-2 transition';
+      } else if (tabId === 'hoja2') {
+        document.getElementById('viewHoja2').classList.remove('hidden');
+        document.getElementById('btnTab2').className = 'px-4 py-2 rounded-lg bg-blue-500 text-white font-extrabold flex items-center gap-2 transition';
+        renderHoja2();
+      } else if (tabId === 'ranking') {
+        document.getElementById('viewRanking').classList.remove('hidden');
+        document.getElementById('btnTab3').className = 'px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-extrabold flex items-center gap-2 transition';
+        renderRanking();
+      } else if (tabId === 'formulario') {
+        document.getElementById('viewForm').classList.remove('hidden');
+        document.getElementById('btnTabNew').className = 'px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-extrabold flex items-center gap-2 transition';
+      }
+      lucide.createIcons();
+    }
+
+    // Consulta de datos al Backend (compatible con google.script.run y con API REST)
+    function refreshData() {
+      const badge = document.getElementById('statusBadge');
+      const text = document.getElementById('statusText');
+      text.textContent = 'Consultando Google Sheets...';
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        // Ejecución nativa dentro de Apps Script Web App
+        google.script.run
+          .withSuccessHandler(onDataLoaded)
+          .withFailureHandler(onError)
+          .getInventoryData();
+      } else {
+        // Ejecución en desarrollo local o servidor web mediante API
+        fetch('/api/inventory')
+          .then(res => res.json())
+          .then(res => onDataLoaded(res.data || []))
+          .catch(err => onError(err));
+      }
+    }
+
+    function onDataLoaded(items) {
+      inventoryData = items || [];
+      document.getElementById('statusText').textContent = 'Google Sheets Sincronizado';
+      renderKPIs();
+      renderHoja1(inventoryData);
+    }
+
+    function onError(err) {
+      console.error(err);
+      document.getElementById('statusText').textContent = 'Error al consultar planilla';
+    }
+
+    function renderKPIs() {
+      const rec = inventoryData.filter(i => i.tipoDocumento !== 'ORDEN_COMPRA');
+      const totalAmount = rec.reduce((acc, curr) => acc + (Number(curr.valorTotal) || 0), 0);
+      const ocs = new Set(inventoryData.map(i => i.numeroOrdenCompra).filter(Boolean));
+      const prods = new Set(inventoryData.map(i => i.producto).filter(Boolean));
+
+      document.getElementById('kpiTotalDocs').textContent = rec.length;
+      document.getElementById('kpiTotalAmount').textContent = '$' + totalAmount.toLocaleString('es-CL') + ' CLP';
+      document.getElementById('kpiTotalOC').textContent = ocs.size;
+      document.getElementById('kpiTotalProds').textContent = prods.size;
+      document.getElementById('rowCountBadge').textContent = `${rec.length} registros`;
+    }
+
+    function renderHoja1(items) {
+      const tbody = document.getElementById('hoja1Tbody');
+      const rec = items.filter(i => i.tipoDocumento !== 'ORDEN_COMPRA');
+
+      if (rec.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" class="py-12 text-center text-slate-500">No hay registros de facturas o guías aún.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rec.map(item => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-3 whitespace-nowrap text-slate-300">${item.fecha}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${item.tipoDocumento === 'GUIA' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'}">
+              ${item.tipoDocumento === 'GUIA' ? 'GUÍA' : 'FACTURA'}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 font-mono text-white font-bold">${item.numeroDocumento || '-'}</td>
+          <td class="py-2.5 px-3 font-mono text-cyan-300 text-[11px]">${item.numeroOrdenCompra || 'Sin OC'}</td>
+          <td class="py-2.5 px-3 text-slate-300 truncate max-w-xs" title="${item.proveedor}">${item.proveedor}</td>
+          <td class="py-2.5 px-3 font-bold text-white">${item.producto}</td>
+          <td class="py-2.5 px-3 text-center text-slate-400">${item.unidadMedida}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-white">${Number(item.cantidad).toLocaleString('es-CL')}</td>
+          <td class="py-2.5 px-3 text-slate-400 text-[11px] truncate max-w-xs">${item.quienRecibe || '-'}</td>
+          <td class="py-2.5 px-3 text-slate-400">${item.fechaVencimiento || '-'}</td>
+          <td class="py-2.5 px-3 text-right text-slate-300">$${Number(item.valorUnitario).toLocaleString('es-CL')}</td>
+          <td class="py-2.5 px-3 text-center text-slate-400">${item.porcentajeIva || 19}%</td>
+          <td class="py-2.5 px-3 text-right font-black text-cyan-400">$${Number(item.valorTotal).toLocaleString('es-CL')}</td>
+          <td class="py-2.5 px-3 text-slate-400 text-[11px]">${item.observaciones || '-'}</td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderHoja2() {
+      const tbody = document.getElementById('hoja2Tbody');
+      const ocsMap = new Map();
+
+      // Agrupar recepciones
+      inventoryData.forEach(item => {
+        const oc = item.numeroOrdenCompra;
+        if (!oc) return;
+        if (!ocsMap.has(oc)) {
+          ocsMap.set(oc, {
+            oc: oc,
+            proveedor: item.proveedor,
+            producto: item.producto,
+            unidad: item.unidadMedida,
+            solicitado: item.tipoDocumento === 'ORDEN_COMPRA' ? item.cantidad : 0,
+            recibido: item.tipoDocumento !== 'ORDEN_COMPRA' ? item.cantidad : 0,
+            docs: []
+          });
+        } else {
+          const entry = ocsMap.get(oc);
+          if (item.tipoDocumento === 'ORDEN_COMPRA') {
+            entry.solicitado += item.cantidad;
+          } else {
+            entry.recibido += item.cantidad;
+            entry.docs.push(`${item.tipoDocumento} ${item.numeroDocumento} (${item.cantidad})`);
+          }
+        }
+      });
+
+      const list = Array.from(ocsMap.values());
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-slate-500">Sin Órdenes de Compra registradas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => {
+        const pendiente = Math.max(0, item.solicitado - item.recibido);
+        let statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">PENDIENTE</span>';
+        if (item.solicitado > 0 && item.recibido >= item.solicitado) {
+          statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">COMPLETA</span>';
+        }
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-3 font-mono font-bold text-cyan-300">${item.oc}</td>
+            <td class="py-2.5 px-3 text-slate-300">${item.proveedor}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${item.producto}</td>
+            <td class="py-2.5 px-3 text-center text-slate-400">${item.unidad}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-white">${item.solicitado.toLocaleString('es-CL')}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-400">${item.recibido.toLocaleString('es-CL')}</td>
+            <td class="py-2.5 px-3 text-right font-black text-amber-400">${pendiente.toLocaleString('es-CL')}</td>
+            <td class="py-2.5 px-3 text-center">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-slate-400 text-[11px]">${item.docs.join(', ') || 'Sin recepciones físicas aún'}</td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderRanking() {
+      const tbody = document.getElementById('rankingTbody');
+      const map = new Map();
+      const rec = inventoryData.filter(i => i.tipoDocumento !== 'ORDEN_COMPRA');
+
+      rec.forEach(i => {
+        const p = (i.producto || '').trim();
+        if (!p) return;
+        const cur = map.get(p) || { cant: 0, val: 0, freq: 0 };
+        map.set(p, {
+          cant: cur.cant + Number(i.cantidad || 0),
+          val: cur.val + Number(i.valorTotal || 0),
+          freq: cur.freq + 1
+        });
+      });
+
+      const list = Array.from(map.entries()).sort((a, b) => b[1].cant - a[1].cant);
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-slate-500">Sin datos para ranking.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(([prod, st], idx) => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-4 font-bold text-cyan-400">#${idx + 1}</td>
+          <td class="py-2.5 px-4 font-bold text-white">${prod}</td>
+          <td class="py-2.5 px-4 text-right font-bold text-emerald-400">${st.cant.toLocaleString('es-CL')}</td>
+          <td class="py-2.5 px-4 text-right font-black text-cyan-300">$${st.val.toLocaleString('es-CL')} CLP</td>
+          <td class="py-2.5 px-4 text-center text-slate-400">${st.freq}</td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function filterTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      if (!q) {
+        renderHoja1(inventoryData);
+        return;
+      }
+      const filtered = inventoryData.filter(i => 
+        (i.producto || '').toLowerCase().includes(q) ||
+        (i.proveedor || '').toLowerCase().includes(q) ||
+        (i.numeroDocumento || '').toLowerCase().includes(q) ||
+        (i.numeroOrdenCompra || '').toLowerCase().includes(q)
+      );
+      renderHoja1(filtered);
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitForm');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Guardando...`;
+
+      const newItem = {
+        id: 'rec-' + Date.now(),
+        tipoDocumento: document.getElementById('formTipo').value,
+        numeroDocumento: document.getElementById('formFolio').value,
+        numeroOrdenCompra: document.getElementById('formOC').value,
+        proveedor: document.getElementById('formProv').value,
+        producto: document.getElementById('formProd').value,
+        unidadMedida: document.getElementById('formUM').value,
+        cantidad: Number(document.getElementById('formCant').value),
+        valorUnitario: Number(document.getElementById('formUnit').value),
+        porcentajeIva: 19,
+        valorTotal: Number(document.getElementById('formTotal').value),
+        fecha: document.getElementById('formFecha').value,
+        fechaVencimiento: document.getElementById('formVenc').value,
+        quienRecibe: document.getElementById('formRecibe').value,
+        observaciones: ''
+      };
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(() => {
+            alert('¡Recepción guardada exitosamente en Google Sheets!');
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Guardar en Google Sheets`;
+            document.getElementById('newDocForm').reset();
+            switchTab('hoja1');
+            refreshData();
+          })
+          .withFailureHandler((err) => {
+            alert('Error al guardar: ' + err);
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Guardar en Google Sheets`;
+          })
+          .appendItemToSheet(newItem);
+      } else {
+        // Enviar a API
+        fetch('/api/inventory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newItem)
+        })
+        .then(() => {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Guardar en Google Sheets`;
+          document.getElementById('newDocForm').reset();
+          switchTab('hoja1');
+          refreshData();
+        })
+        .catch(err => {
+          alert('Error: ' + err);
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Guardar en Google Sheets`;
+        });
+      }
+    }
+  </script>
+</body>
+</html>

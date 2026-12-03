@@ -1,0 +1,8 @@
+{
+  "name": "INVENTARIO ESTADISTICO UNIDAD ALIMENTACION",
+  "description": "Sistema de Registro e Inventario Estadístico Unidad Alimentación HAH (Hospital Alto Hospicio). Responsable: Arturo Gómez Echegoyen (Bodega Tránsito).",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
